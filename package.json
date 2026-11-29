@@ -37,8 +37,8 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "@react-router/dev": "8.5.3",
-    "@types/node": "26.6.7",
-    "@types/react": "19.3.1",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "autoprefixer": "10.7.0",
     "cheerio": "1.2.0",
@@ -47,6 +47,6 @@
     "postcss-simple-vars": "7.0.1",
     "typescript": "7.0.2",
     "vite": "8.3.8",
-    "vitest": "5.1.1"
+    "vitest": "5.1.2"
   }
 }
