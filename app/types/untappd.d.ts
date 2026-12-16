@@ -141,8 +141,7 @@ declare global {
 	};
 
 	type BeerWithStylesHad =
-		| WithStyleHad<BarcodeAPIResponse>
-		| WithStyleHad<BeerInfoResponse>;
+		WithStyleHad<BarcodeAPIResponse> | WithStyleHad<BeerInfoResponse>;
 
 	// Menu and User
 	interface SectionItem {
