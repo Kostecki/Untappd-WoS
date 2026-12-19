@@ -299,6 +299,7 @@ const Results = ({
 					{listName}: {newCount} of {matrix.beers.length} new to everyone
 				</Text>
 				<Switch
+					color="untappd"
 					label="Only beers nobody has had"
 					checked={onlyNew}
 					onChange={(event) => setOnlyNew(event.currentTarget.checked)}
@@ -412,7 +413,7 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 							}}
 						/>
 						<Group>
-							<Button type="submit" loading={loading}>
+							<Button type="submit" color="untappd" loading={loading}>
 								Check
 							</Button>
 						</Group>
@@ -422,7 +423,7 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 
 			{checking ? (
 				<Group mt="lg" gap="sm">
-					<Loader size="sm" />
+					<Loader size="sm" color="untappd" />
 					<Text size="sm" c="dimmed">
 						Checking what everyone has had…
 					</Text>

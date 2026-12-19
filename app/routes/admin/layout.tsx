@@ -41,6 +41,7 @@ export default function AdminLayout() {
 
 			<Tabs
 				value={active}
+				color="untappd"
 				onChange={(path) => path && navigate(path)}
 				mt="md"
 				mb="lg"
