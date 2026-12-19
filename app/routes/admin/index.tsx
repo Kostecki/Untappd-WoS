@@ -4,7 +4,6 @@ import {
 	Button,
 	Card,
 	Code,
-	Container,
 	Divider,
 	Group,
 	Input,
@@ -16,12 +15,10 @@ import {
 	Table,
 	Text,
 	TextInput,
-	Title,
 	Tooltip,
 } from "@mantine/core";
 import { Dropzone } from "@mantine/dropzone";
 import {
-	IconArrowLeft,
 	IconChevronDown,
 	IconChevronRight,
 	IconDots,
@@ -33,7 +30,6 @@ import {
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	Form,
-	Link,
 	redirect,
 	useFetcher,
 	useNavigation,
@@ -537,24 +533,7 @@ export default function Admin({
 	};
 
 	return (
-		<Container size="1000" my="lg">
-			<Group justify="space-between">
-				<Anchor component={Link} to="/" size="sm" c="dimmed">
-					<Group gap={4}>
-						<IconArrowLeft size={14} />
-						Back
-					</Group>
-				</Anchor>
-				<Anchor component={Link} to="/admin/event-beers" size="sm">
-					<Group gap={4}>
-						Event beers
-						<IconChevronRight size={14} />
-					</Group>
-				</Anchor>
-			</Group>
-			<Title order={2} mt="sm">
-				Temporary venues
-			</Title>
+		<>
 			<Text c="dimmed" size="sm">
 				Uploaded venues show up in every venue search while they're active.
 			</Text>
@@ -670,6 +649,6 @@ export default function Admin({
 					</Table.Tbody>
 				</Table>
 			)}
-		</Container>
+		</>
 	);
 }

@@ -6,7 +6,6 @@ import {
 	Badge,
 	Button,
 	Card,
-	Container,
 	Group,
 	Image,
 	Loader,
@@ -16,24 +15,16 @@ import {
 	Table,
 	TagsInput,
 	Text,
-	Title,
 	Tooltip,
 } from "@mantine/core";
 import {
-	IconArrowLeft,
 	IconCheck,
 	IconMinus,
 	IconQuestionMark,
 	IconRefresh,
 } from "@tabler/icons-react";
 import { useEffect, useState } from "react";
-import {
-	Form,
-	Link,
-	useFetcher,
-	useNavigation,
-	useRevalidator,
-} from "react-router";
+import { Form, useFetcher, useNavigation, useRevalidator } from "react-router";
 
 import type { SessionUser } from "~/auth/auth.server";
 import { requireAdmin } from "~/auth/user.server";
@@ -379,16 +370,7 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 	);
 
 	return (
-		<Container size="1000" my="lg">
-			<Anchor component={Link} to="/admin" size="sm" c="dimmed">
-				<Group gap={4}>
-					<IconArrowLeft size={14} />
-					Admin
-				</Group>
-			</Anchor>
-			<Title order={2} mt="sm">
-				Event beers
-			</Title>
+		<>
 			<Text c="dimmed" size="sm">
 				Which beers on a list the people at an event have already had.
 			</Text>
@@ -459,6 +441,6 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 					/>
 				)
 			)}
-		</Container>
+		</>
 	);
 }
