@@ -328,7 +328,10 @@ const Results = ({
 					onChange={(event) => setOnlyNew(event.currentTarget.checked)}
 				/>
 			</Group>
-			<Table.ScrollContainer minWidth={500}>
+			{/* Scrolls within the window, so the header with everyone's names
+			stays in view (the page's own scrolling can't keep it there, as the
+			container also scrolls sideways) */}
+			<Table.ScrollContainer minWidth={500} maxHeight="calc(100dvh - 2rem)">
 				<Table striped highlightOnHover stickyHeader>
 					<Table.Thead>
 						<Table.Tr>
