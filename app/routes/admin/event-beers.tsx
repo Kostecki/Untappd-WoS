@@ -42,7 +42,7 @@ import {
 	startSync,
 } from "~/event-beers/sync.server";
 import { loadFriends, loadList, loadLists } from "~/event-beers/untappd.server";
-import { fullName } from "~/untappd/api.server";
+import { shortName } from "~/untappd/api.server";
 import type { Route } from "./+types/event-beers";
 
 export function meta(_: Route.MetaArgs) {
@@ -58,7 +58,7 @@ type Result =
 	| {
 			matrix: HadMatrix;
 			listName: string;
-			/** Per user name: the name to show (their full name if they set one) */
+			/** Per user name: the name to show ("Jacob K", or the user name) */
 			displayNames: Record<string, string>;
 			/** Per user name but yours: how far loading their beers has come */
 			sync: Record<string, PersonSync>;
@@ -123,7 +123,7 @@ const loadResult = async (
 	const displayNames = Object.fromEntries([
 		[
 			user.userName,
-			fullName({ first_name: user.firstName, last_name: user.lastName }) ||
+			shortName({ first_name: user.firstName, last_name: user.lastName }) ||
 				user.userName,
 		],
 		...people.map(({ userName, name }) => [userName, name ?? userName]),

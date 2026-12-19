@@ -6,6 +6,7 @@ import {
 	getUserBeersPage,
 	getVenueMenuSections,
 	login,
+	shortName,
 } from "./api.server";
 import { getDeviceUdid } from "./config.server";
 import { mockFetch } from "./test/fetch-mock";
@@ -208,5 +209,25 @@ describe("getUserBeersPage", () => {
 		});
 		expect(calls[0].url.pathname).toBe("/v4/user/beers/Some%20User");
 		expect(calls[0].url.searchParams.get("offset")).toBe("25");
+	});
+});
+
+describe("shortName", () => {
+	it("shows the first name and the initial of the last name, like Untappd", () => {
+		expect(shortName({ first_name: "Hannah Maria", last_name: "Kjær" })).toBe(
+			"Hannah Maria K",
+		);
+		expect(shortName({ first_name: "Asger", last_name: "lund" })).toBe(
+			"Asger L",
+		);
+		expect(shortName({ first_name: "Jacob", last_name: "Øster" })).toBe(
+			"Jacob Ø",
+		);
+	});
+
+	it("leaves out what isn't set", () => {
+		expect(shortName({ first_name: "Jacob", last_name: "" })).toBe("Jacob");
+		expect(shortName({ first_name: "", last_name: "" })).toBe("");
+		expect(shortName({})).toBe("");
 	});
 });

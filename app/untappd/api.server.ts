@@ -3,12 +3,16 @@ import { APP_VERSION, DEVICE, getDeviceUdid } from "./config.server";
 
 // Endpoints and params mirror the official Android app 5.0.0, see docs/untappd-api.md
 
-/** "First Last", or "" when the user hasn't set a name */
-const fullName = (user: { first_name?: string; last_name?: string }) =>
-	[user.first_name, user.last_name]
-		.map((part) => part?.trim())
-		.filter(Boolean)
-		.join(" ");
+/**
+ * A user's name the way Untappd shows it: first name and the first letter of
+ * the last name ("Hannah Maria K"); "" when the user hasn't set a name
+ */
+const shortName = (user: { first_name?: string; last_name?: string }) => {
+	const first = user.first_name?.trim() ?? "";
+	// Array.from: the first character, not half a surrogate pair
+	const initial = Array.from(user.last_name?.trim() ?? "")[0] ?? "";
+	return [first, initial.toUpperCase()].filter(Boolean).join(" ");
+};
 
 // Auth
 
@@ -46,7 +50,7 @@ const getUserInfo = (accessToken: string, userName: string) =>
 	}).then((response) => response.user);
 
 /**
- * A user's id and full name; throws an UntappdError with status 404 for
+ * A user's id and short name ("Jacob K"); throws an UntappdError with status 404 for
  * unknown users
  */
 const getUserSummary = (accessToken: string, userName: string) =>
@@ -55,7 +59,7 @@ const getUserSummary = (accessToken: string, userName: string) =>
 		{ accessToken, params: { compact: true } },
 	).then(({ user }) => ({
 		uid: user.uid,
-		name: fullName(user),
+		name: shortName(user),
 	}));
 
 const getUserBadges = (accessToken: string, offset = 0) =>
@@ -302,7 +306,6 @@ const getVenueMenuSections = async (
 
 export {
 	checkBarcode,
-	fullName,
 	getBadge,
 	getBeerInfo,
 	getBeerSummary,
@@ -321,4 +324,5 @@ export {
 	login,
 	searchBeers,
 	searchVenues,
+	shortName,
 };

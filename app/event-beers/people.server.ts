@@ -1,5 +1,5 @@
 import type { SessionUser } from "~/auth/auth.server";
-import { fullName, getUserSummary } from "~/untappd/api.server";
+import { getUserSummary, shortName } from "~/untappd/api.server";
 import { cached } from "~/untappd/cache.server";
 import { isInvalidToken, UntappdError } from "~/untappd/client.server";
 
@@ -11,7 +11,7 @@ import { isInvalidToken, UntappdError } from "~/untappd/client.server";
 interface Person {
 	userName: string;
 	uid: number | null;
-	/** Their first and last name on Untappd, when known and set */
+	/** Their name as Untappd shows it ("Jacob K"), when known and set */
 	name?: string;
 	lookupFailed?: true;
 }
@@ -77,7 +77,7 @@ const resolvePeople = async (
 				? Promise.resolve({
 						userName,
 						uid: friend.uid,
-						name: fullName(friend) || undefined,
+						name: shortName(friend) || undefined,
 					})
 				: lookUp(user, userName);
 		}),

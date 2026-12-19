@@ -28,7 +28,7 @@ describe("resolvePeople", () => {
 		);
 
 		expect(people).toEqual([
-			{ userName: "anna", uid: 11, name: "Anna Berg" },
+			{ userName: "anna", uid: 11, name: "Anna B" },
 			{ userName: "stranger", uid: 77, name: "Sam" },
 			{ userName: "ghost", uid: null },
 		]);
@@ -79,7 +79,7 @@ describe("resolvePeople", () => {
 			friends,
 		);
 
-		expect(people).toEqual([{ userName: "anna", uid: 11, name: "Anna Berg" }]);
+		expect(people).toEqual([{ userName: "anna", uid: 11, name: "Anna B" }]);
 	});
 });
 
