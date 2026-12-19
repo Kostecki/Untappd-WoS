@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+	getFriends,
 	getListView,
 	getTopRatedBeers,
+	getUserBeersPage,
 	getVenueMenuSections,
 	login,
+	shortName,
 } from "./api.server";
 import { getDeviceUdid } from "./config.server";
 import { mockFetch } from "./test/fetch-mock";
@@ -160,5 +163,71 @@ describe("getTopRatedBeers", () => {
 			type_id: "1246",
 			in_production: "1",
 		});
+	});
+});
+
+describe("getFriends", () => {
+	it("loads every page of friends", async () => {
+		const friend = (i: number) => ({ user: { uid: i, user_name: `f${i}` } });
+		const calls = mockFetch(({ url }) => ({
+			items:
+				url.searchParams.get("offset") === "25"
+					? [friend(26)]
+					: Array.from({ length: 25 }, (_, i) => friend(i + 1)),
+		}));
+
+		const friends = await getFriends("token");
+
+		expect(friends).toHaveLength(26);
+		expect(friends[25].user_name).toBe("f26");
+		expect(calls.map(({ url }) => url.searchParams.get("offset"))).toEqual([
+			null,
+			"25",
+		]);
+	});
+});
+
+describe("getUserBeersPage", () => {
+	it("returns the bids and latest check-in of one page", async () => {
+		const calls = mockFetch(() => ({
+			total_count: 875,
+			beers: {
+				items: [
+					{
+						beer: { bid: 63301 },
+						recent_created_at: "Mon, 30 Nov 2026 15:24:15 +0100",
+					},
+				],
+			},
+		}));
+
+		const page = await getUserBeersPage("token", "Some User", 25);
+
+		expect(page).toEqual({
+			totalCount: 875,
+			beers: [{ bid: 63301, recentAt: Date.parse("2026-11-30T14:24:15Z") }],
+		});
+		expect(calls[0].url.pathname).toBe("/v4/user/beers/Some%20User");
+		expect(calls[0].url.searchParams.get("offset")).toBe("25");
+	});
+});
+
+describe("shortName", () => {
+	it("shows the first name and the initial of the last name, like Untappd", () => {
+		expect(shortName({ first_name: "Hannah Maria", last_name: "Kjær" })).toBe(
+			"Hannah Maria K",
+		);
+		expect(shortName({ first_name: "Asger", last_name: "lund" })).toBe(
+			"Asger L",
+		);
+		expect(shortName({ first_name: "Jacob", last_name: "Øster" })).toBe(
+			"Jacob Ø",
+		);
+	});
+
+	it("leaves out what isn't set", () => {
+		expect(shortName({ first_name: "Jacob", last_name: "" })).toBe("Jacob");
+		expect(shortName({ first_name: "", last_name: "" })).toBe("");
+		expect(shortName({})).toBe("");
 	});
 });

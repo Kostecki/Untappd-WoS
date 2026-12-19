@@ -3,6 +3,17 @@ import { APP_VERSION, DEVICE, getDeviceUdid } from "./config.server";
 
 // Endpoints and params mirror the official Android app 5.0.0, see docs/untappd-api.md
 
+/**
+ * A user's name the way Untappd shows it: first name and the first letter of
+ * the last name ("Hannah Maria K"); "" when the user hasn't set a name
+ */
+const shortName = (user: { first_name?: string; last_name?: string }) => {
+	const first = user.first_name?.trim() ?? "";
+	// Array.from: the first character, not half a surrogate pair
+	const initial = Array.from(user.last_name?.trim() ?? "")[0] ?? "";
+	return [first, initial.toUpperCase()].filter(Boolean).join(" ");
+};
+
 // Auth
 
 /**
@@ -38,6 +49,19 @@ const getUserInfo = (accessToken: string, userName: string) =>
 		params: { compact: "enhanced" },
 	}).then((response) => response.user);
 
+/**
+ * A user's id and short name ("Jacob K"); throws an UntappdError with status 404 for
+ * unknown users
+ */
+const getUserSummary = (accessToken: string, userName: string) =>
+	untappd<{ user: Pick<UntappdUser, "uid" | "first_name" | "last_name"> }>(
+		`/user/info/${encodeURIComponent(userName)}`,
+		{ accessToken, params: { compact: true } },
+	).then(({ user }) => ({
+		uid: user.uid,
+		name: shortName(user),
+	}));
+
 const getUserBadges = (accessToken: string, offset = 0) =>
 	untappd<{ count: number; items: UserBadge[] }>("/user/badges", {
 		accessToken,
@@ -48,6 +72,47 @@ const getUserLists = (accessToken: string) =>
 	untappd<{ items: UserLists[] }>("/custom_lists/userlists", {
 		accessToken,
 	}).then((response) => response.items);
+
+// /user/friends and /user/beers return 25 items per page, whatever `limit` says
+const userPageSize = 25;
+const maxFriendPages = 20;
+
+/** All friends of the logged-in user */
+const getFriends = async (accessToken: string) => {
+	const friends: UntappdFriend[] = [];
+
+	for (let page = 0; page < maxFriendPages; page++) {
+		const { items } = await untappd<{ items: { user: UntappdFriend }[] }>(
+			"/user/friends",
+			{ accessToken, params: { offset: page * userPageSize || undefined } },
+		);
+		friends.push(...items.map((item) => item.user));
+		if (items.length < userPageSize) break;
+	}
+
+	return friends;
+};
+
+/**
+ * One page (25) of a user's distinct beers, newest first. Throws an
+ * UntappdError with status 404 for unknown users.
+ */
+const getUserBeersPage = (
+	accessToken: string,
+	userName: string,
+	offset: number,
+) =>
+	untappd<UserBeersResponse>(`/user/beers/${encodeURIComponent(userName)}`, {
+		accessToken,
+		params: { offset: offset || undefined },
+	}).then((response) => ({
+		totalCount: response.total_count,
+		beers: response.beers.items.map((item) => ({
+			bid: item.beer.bid,
+			/** Latest check-in of the beer (ms) */
+			recentAt: Date.parse(item.recent_created_at),
+		})),
+	}));
 
 // Badges / Wheel of Styles
 
@@ -245,15 +310,19 @@ export {
 	getBeerInfo,
 	getBeerSummary,
 	getBeerTypes,
+	getFriends,
 	getListView,
 	getStylesNotHad,
 	getTopRatedBeers,
 	getTrendingBeers,
 	getUserBadges,
+	getUserBeersPage,
 	getUserInfo,
 	getUserLists,
+	getUserSummary,
 	getVenueMenuSections,
 	login,
 	searchBeers,
 	searchVenues,
+	shortName,
 };

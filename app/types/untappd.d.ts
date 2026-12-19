@@ -438,6 +438,30 @@ declare global {
 		settings: { email_address: string; is_email_verified: number };
 	}
 
+	// The `user` of an item from /user/friends
+	interface UntappdFriend {
+		uid: number;
+		user_name: string;
+		first_name: string;
+		last_name: string;
+		user_avatar: string;
+		location: string;
+	}
+
+	// /user/beers/{username} (distinct beers, 25 per page)
+	interface UserBeersResponse {
+		total_count: number;
+		beers: {
+			count: number;
+			items: (BeerWithBrewery & {
+				count: number;
+				first_created_at: string;
+				recent_created_at: string;
+				rating_score: number;
+			})[];
+		};
+	}
+
 	// Item from /user/badges
 	interface UserBadge {
 		user_badge_id: number;

@@ -307,6 +307,25 @@ container_id, vintage_year, is_reco, created_at, event_id
 | PUT     | `/v5/me/personalization`                                                                                                       |                                                                                                                                 |                                                                                |
 | POST    | `/friend/request/{uid}`, `/friend/accept/{uid}`, `/friend/reject/{uid}`, `/friend/remove/{uid}`, `/friend/removerequest/{uid}` |                                                                                                                                 | `response.target_user` (request)                                               |
 
+Checked against the live API:
+
+- `/user/friends`: `{ found, count, items, pagination }`; each item has
+  `user { uid, user_name, first_name, last_name, user_avatar, location }`.
+  25 per page whatever `limit` says; page with `offset`.
+- `/user/beers/{username}`: `{ total_count, beers: { count, items }, pagination }`,
+  items `{ beer, brewery, count, first_created_at, recent_created_at, rating_score }`.
+  25 per page (`limit` is ignored; `pagination.next_url` is wrong when it's
+  set), page with `offset` until `total_count`. Default `sort` is `date`
+  (new to old). `brewery_id` filters by brewery. Unknown users and private
+  profiles both answer 404 (`error_detail: "This user is private."`).
+- `/beer/info/{bid}` without `compact` has a `friends` section, but it was
+  empty for a beer a friend had rated, so it doesn't say who has had a beer.
+
+### Rate limit
+
+Bursts of about 120 calls (at ~5/s) go through; then the API answers 429
+`rate_limit_exceeded` with `Retry-After: 120` and no rate-limit headers.
+
 ### Account
 
 `/account/*` (mostly POST, form body): `add`, `addsigninwithapple`,
