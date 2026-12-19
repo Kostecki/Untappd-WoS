@@ -94,20 +94,27 @@ const loadResult = async (
 			uid === null ? [] : [{ uid, userName }],
 		),
 	);
-	const matrix = await getHadMatrix(user, list.items, people);
+	const statuses = people.map(
+		({ uid, lookupFailed }): SyncStatus =>
+			uid !== null
+				? getSyncStatus(uid)
+				: lookupFailed
+					? // Shown as waiting, so the page keeps retrying
+						{ state: "queued" }
+					: { state: "error", message: "No such Untappd user", at: 0 },
+	);
+	const matrix = await getHadMatrix(
+		user,
+		list.items,
+		people.map((person, i) => ({
+			...person,
+			failed: statuses[i].state === "error",
+		})),
+	);
 	const sync = Object.fromEntries(
-		people.map(({ uid, userName, lookupFailed }): [string, PersonSync] => [
+		people.map(({ uid, userName }, i): [string, PersonSync] => [
 			userName,
-			{
-				uid,
-				status:
-					uid !== null
-						? getSyncStatus(uid)
-						: lookupFailed
-							? // Shown as waiting, so the page keeps retrying
-								{ state: "queued" }
-							: { state: "error", message: "No such Untappd user", at: 0 },
-			},
+			{ uid, status: statuses[i] },
 		]),
 	);
 	return { matrix, listName, sync };
@@ -171,8 +178,19 @@ const HadCell = ({ had }: { had: Had }) => {
 			</Tooltip>
 		);
 	}
+	if (had === "pending") {
+		return (
+			<Tooltip label="Not found yet, still loading">
+				<IconMinus
+					size={18}
+					color="var(--mantine-color-dimmed)"
+					opacity={0.5}
+				/>
+			</Tooltip>
+		);
+	}
 	return (
-		<Tooltip label="Unknown: still loading, or their beers couldn't be loaded">
+		<Tooltip label="Unknown: their beers couldn't be loaded">
 			<IconQuestionMark size={18} color="var(--mantine-color-dimmed)" />
 		</Tooltip>
 	);
@@ -292,9 +310,7 @@ const Results = ({
 		Object.values(sync).some((person) => isSyncing(person.status)),
 	);
 	const [onlyNew, setOnlyNew] = useState(false);
-	const newCount = matrix.beers.filter(
-		(beer) => beer.hadCount === 0 && beer.unknownCount === 0,
-	).length;
+	const newCount = matrix.beers.filter((beer) => beer.newToEveryone).length;
 	const beers = onlyNew
 		? matrix.beers.filter((beer) => beer.hadCount === 0)
 		: matrix.beers;
@@ -329,8 +345,16 @@ const Results = ({
 							<Table.Tr key={beer.bid}>
 								<Table.Td>
 									<Group gap="sm" wrap="nowrap">
-										<Image src={beer.label} w={36} h={36} radius="sm" />
-										<div>
+										<Image
+											src={beer.label}
+											w={36}
+											h={36}
+											radius="sm"
+											style={{ flexShrink: 0 }}
+										/>
+										{/* Takes the room left, so long names wrap instead of
+										squeezing the label and badge */}
+										<div style={{ flex: 1, minWidth: 0 }}>
 											<Anchor
 												href={`https://untappd.com/b/${beer.slug}/${beer.bid}`}
 												target="_blank"
@@ -343,8 +367,13 @@ const Results = ({
 												{beer.brewery} · {beer.style} · {beer.abv}%
 											</Text>
 										</div>
-										{beer.hadCount === 0 && beer.unknownCount === 0 && (
-											<Badge color="green" variant="light" size="sm">
+										{beer.newToEveryone && (
+											<Badge
+												color="green"
+												variant="light"
+												size="sm"
+												style={{ flexShrink: 0 }}
+											>
 												New
 											</Badge>
 										)}

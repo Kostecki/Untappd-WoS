@@ -4,8 +4,17 @@ import { readPerson } from "./store.server";
 
 type ListItem = ListViewResponse["items"][number];
 
-/** Had it, hasn't had it, or unknown (not loaded yet, unknown user, error) */
-type Had = boolean | null;
+/**
+ * Had it, hasn't had it, not found yet while their beers are still loading
+ * ("pending"), or unknown (their beers can't be loaded: private profile,
+ * unknown user, error)
+ */
+type Had = boolean | "pending" | null;
+
+/** Someone to check; `failed` when loading their beers failed */
+interface MatrixPerson extends Person {
+	failed: boolean;
+}
 
 interface EventBeer {
 	bid: number;
@@ -21,6 +30,10 @@ interface EventBeer {
 	hadCount: number;
 	/** People (you included) it's unknown for */
 	unknownCount: number;
+	/** People whose beers are still loading and haven't shown it yet */
+	pendingCount: number;
+	/** Nobody has had it, by everyone's fully loaded beers */
+	newToEveryone: boolean;
 }
 
 interface HadMatrix {
@@ -31,13 +44,13 @@ interface HadMatrix {
 
 /**
  * Which of the people have had each beer of a list, from their stored beers
- * (see sync.server.ts); you come from the list's own `has_had`. Someone
- * still loading counts as unknown for beers not found yet.
+ * (see sync.server.ts); you come from the list's own `has_had`. A beer
+ * only counts as not had once someone's beers are fully loaded.
  */
 const getHadMatrix = async (
 	user: SessionUser,
 	listItems: ListItem[],
-	others: Person[],
+	others: MatrixPerson[],
 ): Promise<HadMatrix> => {
 	const stored = new Map(
 		await Promise.all(
@@ -56,15 +69,21 @@ const getHadMatrix = async (
 		const had: Record<string, Had> = {
 			[user.userName]: beer.has_had ?? null,
 		};
-		for (const { userName: name } of others) {
+		for (const { userName: name, failed } of others) {
 			const person = stored.get(name);
 			had[name] = person?.bids.has(beer.bid)
 				? true
 				: person?.complete
 					? false
-					: null;
+					: failed
+						? null
+						: "pending";
 		}
 		const values = Object.values(had);
+		const count = (value: Had) => values.filter((v) => v === value).length;
+		const hadCount = count(true);
+		const unknownCount = count(null);
+		const pendingCount = count("pending");
 
 		return {
 			bid: beer.bid,
@@ -75,8 +94,10 @@ const getHadMatrix = async (
 			abv: beer.beer_abv,
 			brewery: brewery.brewery_name,
 			had,
-			hadCount: values.filter((value) => value === true).length,
-			unknownCount: values.filter((value) => value === null).length,
+			hadCount,
+			unknownCount,
+			pendingCount,
+			newToEveryone: hadCount + unknownCount + pendingCount === 0,
 		};
 	});
 
@@ -84,7 +105,7 @@ const getHadMatrix = async (
 	beers.sort(
 		(a, b) =>
 			a.hadCount - b.hadCount ||
-			a.unknownCount - b.unknownCount ||
+			a.unknownCount + a.pendingCount - (b.unknownCount + b.pendingCount) ||
 			a.brewery.localeCompare(b.brewery) ||
 			a.name.localeCompare(b.name),
 	);
@@ -92,5 +113,5 @@ const getHadMatrix = async (
 	return { people, beers };
 };
 
-export type { EventBeer, Had, HadMatrix };
+export type { EventBeer, Had, HadMatrix, MatrixPerson };
 export { getHadMatrix };
