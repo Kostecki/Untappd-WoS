@@ -252,6 +252,8 @@ const PersonHeader = ({
 						href={`https://untappd.com/user/${encodeURIComponent(name)}`}
 						target="_blank"
 						size="sm"
+						// One line: the column widens to fit the name instead
+						style={{ whiteSpace: "nowrap" }}
 					>
 						{displayName}
 					</Anchor>
