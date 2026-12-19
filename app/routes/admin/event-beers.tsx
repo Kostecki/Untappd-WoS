@@ -60,7 +60,9 @@ type Result =
 			/** Per user name but yours: how far loading their beers has come */
 			sync: Record<string, PersonSync>;
 	  }
-	| { error: string };
+	| { error: string }
+	/** The list couldn't be loaded yet (rate limited); the page retries */
+	| { listUnavailable: true };
 
 const loadResult = async (
 	user: SessionUser,
@@ -74,10 +76,7 @@ const loadResult = async (
 
 	const list = await loadList(user, listId);
 	if (!list) {
-		return {
-			error:
-				"That list couldn't be loaded. If Untappd is rate limiting, try again in a couple of minutes.",
-		};
+		return { listUnavailable: true };
 	}
 	const listName = list.list.list_name;
 	if (list.items.length > maxBeers) {
@@ -257,13 +256,27 @@ const PersonHeader = ({
 };
 
 /** Reloads the page every few seconds while someone's beers are loading */
-const useRevalidateWhile = (active: boolean) => {
+const useRevalidateWhile = (active: boolean, intervalMs = 3000) => {
 	const { revalidate, state } = useRevalidator();
 	useEffect(() => {
 		if (!active || state !== "idle") return;
-		const timer = setTimeout(revalidate, 3000);
+		const timer = setTimeout(revalidate, intervalMs);
 		return () => clearTimeout(timer);
-	}, [active, state, revalidate]);
+	}, [active, state, revalidate, intervalMs]);
+};
+
+/** Shown until the list loads; Untappd may be refusing requests for a while */
+const ListUnavailable = () => {
+	useRevalidateWhile(true, 15_000);
+	return (
+		<Group mt="lg" gap="sm">
+			<Loader size="sm" color="untappd" />
+			<Text size="sm" c="dimmed">
+				Untappd isn&apos;t handing out the list right now (probably rate
+				limiting). Trying again every 15 seconds…
+			</Text>
+		</Group>
+	);
 };
 
 const Results = ({
@@ -422,6 +435,8 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 						Checking what everyone has had…
 					</Text>
 				</Group>
+			) : result && "listUnavailable" in result ? (
+				<ListUnavailable />
 			) : result && "error" in result ? (
 				<Alert color="red" mt="lg">
 					{result.error}
