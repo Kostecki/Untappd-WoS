@@ -36,6 +36,8 @@ enum NotificationTypes {
 }
 
 const theme = createTheme({
+	// Mantine defaults links, buttons and switches to the arrow cursor
+	cursorType: "pointer",
 	colors: {
 		untappd: [
 			"#fffbe1",
