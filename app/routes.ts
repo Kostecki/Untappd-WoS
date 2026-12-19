@@ -12,6 +12,7 @@ export default [
 	route("settings/stock-list", "./routes/settings/stock-list.ts"),
 	route("admin", "./routes/admin/index.tsx"),
 	route("admin/template.xlsx", "./routes/admin/template.ts"),
+	route("admin/event-beers", "./routes/admin/event-beers.tsx"),
 	...prefix("api", [
 		route("style/:styleId/beers", "./routes/untappd/style-beers.ts"),
 		route("venues/:searchQuery", "./routes/untappd/venues.ts"),

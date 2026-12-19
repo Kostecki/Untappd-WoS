@@ -538,12 +538,20 @@ export default function Admin({
 
 	return (
 		<Container size="1000" my="lg">
-			<Anchor component={Link} to="/" size="sm" c="dimmed">
-				<Group gap={4}>
-					<IconArrowLeft size={14} />
-					Back
-				</Group>
-			</Anchor>
+			<Group justify="space-between">
+				<Anchor component={Link} to="/" size="sm" c="dimmed">
+					<Group gap={4}>
+						<IconArrowLeft size={14} />
+						Back
+					</Group>
+				</Anchor>
+				<Anchor component={Link} to="/admin/event-beers" size="sm">
+					<Group gap={4}>
+						Event beers
+						<IconChevronRight size={14} />
+					</Group>
+				</Anchor>
+			</Group>
 			<Title order={2} mt="sm">
 				Temporary venues
 			</Title>

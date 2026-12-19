@@ -38,6 +38,13 @@ const getUserInfo = (accessToken: string, userName: string) =>
 		params: { compact: "enhanced" },
 	}).then((response) => response.user);
 
+/** A user's id; throws an UntappdError with status 404 for unknown users */
+const getUserId = (accessToken: string, userName: string) =>
+	untappd<{ user: Pick<UntappdUser, "uid"> }>(
+		`/user/info/${encodeURIComponent(userName)}`,
+		{ accessToken, params: { compact: true } },
+	).then((response) => response.user.uid);
+
 const getUserBadges = (accessToken: string, offset = 0) =>
 	untappd<{ count: number; items: UserBadge[] }>("/user/badges", {
 		accessToken,
@@ -48,6 +55,47 @@ const getUserLists = (accessToken: string) =>
 	untappd<{ items: UserLists[] }>("/custom_lists/userlists", {
 		accessToken,
 	}).then((response) => response.items);
+
+// /user/friends and /user/beers return 25 items per page, whatever `limit` says
+const userPageSize = 25;
+const maxFriendPages = 20;
+
+/** All friends of the logged-in user */
+const getFriends = async (accessToken: string) => {
+	const friends: UntappdFriend[] = [];
+
+	for (let page = 0; page < maxFriendPages; page++) {
+		const { items } = await untappd<{ items: { user: UntappdFriend }[] }>(
+			"/user/friends",
+			{ accessToken, params: { offset: page * userPageSize || undefined } },
+		);
+		friends.push(...items.map((item) => item.user));
+		if (items.length < userPageSize) break;
+	}
+
+	return friends;
+};
+
+/**
+ * One page (25) of a user's distinct beers, newest first. Throws an
+ * UntappdError with status 404 for unknown users.
+ */
+const getUserBeersPage = (
+	accessToken: string,
+	userName: string,
+	offset: number,
+) =>
+	untappd<UserBeersResponse>(`/user/beers/${encodeURIComponent(userName)}`, {
+		accessToken,
+		params: { offset: offset || undefined },
+	}).then((response) => ({
+		totalCount: response.total_count,
+		beers: response.beers.items.map((item) => ({
+			bid: item.beer.bid,
+			/** Latest check-in of the beer (ms) */
+			recentAt: Date.parse(item.recent_created_at),
+		})),
+	}));
 
 // Badges / Wheel of Styles
 
@@ -245,11 +293,14 @@ export {
 	getBeerInfo,
 	getBeerSummary,
 	getBeerTypes,
+	getFriends,
 	getListView,
 	getStylesNotHad,
 	getTopRatedBeers,
 	getTrendingBeers,
 	getUserBadges,
+	getUserBeersPage,
+	getUserId,
 	getUserInfo,
 	getUserLists,
 	getVenueMenuSections,
