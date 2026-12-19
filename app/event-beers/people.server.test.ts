@@ -36,6 +36,25 @@ describe("resolvePeople", () => {
 		]);
 	});
 
+	it("marks a failed lookup to retry instead of calling the user unknown", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		let rateLimited = true;
+		const calls = mockFetch(() =>
+			rateLimited ? new Response("{}", { status: 429 }) : { user: { uid: 77 } },
+		);
+		const { resolvePeople } = await import("./people.server");
+
+		const first = await resolvePeople(me, ["stranger"], []);
+		rateLimited = false;
+		const second = await resolvePeople(me, ["stranger"], []);
+
+		expect(first).toEqual([
+			{ userName: "stranger", uid: null, lookupFailed: true },
+		]);
+		expect(second).toEqual([{ userName: "stranger", uid: 77 }]);
+		expect(calls).toHaveLength(2);
+	});
+
 	it("caches looked-up ids", async () => {
 		const calls = mockFetch(() => ({ user: { uid: 77 } }));
 		const { resolvePeople } = await import("./people.server");

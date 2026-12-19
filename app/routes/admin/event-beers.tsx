@@ -41,25 +41,12 @@ import {
 	type SyncStatus,
 	startSync,
 } from "~/event-beers/sync.server";
-import { getStockList, getUserLists } from "~/routes/home/loader";
-import { getFriends } from "~/untappd/api.server";
-import { cached } from "~/untappd/cache.server";
-import { withFallback } from "~/untappd/client.server";
+import { loadFriends, loadList, loadLists } from "~/event-beers/untappd.server";
 import type { Route } from "./+types/event-beers";
-
-const friendsTtlMs = 60 * 60 * 1000;
 
 export function meta(_: Route.MetaArgs) {
 	return [{ title: "Event beers | Wheel of Styles" }];
 }
-
-const loadFriends = (user: SessionUser) =>
-	withFallback(
-		cached(`${user.id}:friends`, friendsTtlMs, () =>
-			getFriends(user.accessToken),
-		),
-		[],
-	);
 
 interface PersonSync {
 	uid: number | null;
@@ -85,13 +72,17 @@ const loadResult = async (
 		return { error: `Pick at most ${maxPeople} people.` };
 	}
 
-	const list = await getStockList(user, listId);
+	const list = await loadList(user, listId);
 	if (!list) {
-		return { error: "That list couldn't be loaded." };
-	}
-	if (list.listItems.length > maxBeers) {
 		return {
-			error: `"${list.listName}" has ${list.listItems.length} beers; the limit is ${maxBeers}.`,
+			error:
+				"That list couldn't be loaded. If Untappd is rate limiting, try again in a couple of minutes.",
+		};
+	}
+	const listName = list.list.list_name;
+	if (list.items.length > maxBeers) {
+		return {
+			error: `"${listName}" has ${list.items.length} beers; the limit is ${maxBeers}.`,
 		};
 	}
 
@@ -104,20 +95,23 @@ const loadResult = async (
 			uid === null ? [] : [{ uid, userName }],
 		),
 	);
-	const matrix = await getHadMatrix(user, list.listItems, people);
+	const matrix = await getHadMatrix(user, list.items, people);
 	const sync = Object.fromEntries(
-		people.map(({ uid, userName }): [string, PersonSync] => [
+		people.map(({ uid, userName, lookupFailed }): [string, PersonSync] => [
 			userName,
 			{
 				uid,
 				status:
-					uid === null
-						? { state: "error", message: "No such Untappd user", at: 0 }
-						: getSyncStatus(uid),
+					uid !== null
+						? getSyncStatus(uid)
+						: lookupFailed
+							? // Shown as waiting, so the page keeps retrying
+								{ state: "queued" }
+							: { state: "error", message: "No such Untappd user", at: 0 },
 			},
 		]),
 	);
-	return { matrix, listName: list.listName, sync };
+	return { matrix, listName, sync };
 };
 
 /** Throws away someone's stored beers and loads them all again */
@@ -140,7 +134,7 @@ export async function loader({ request }: Route.LoaderArgs) {
 	const userNames = normalizeUserNames((params.get("users") ?? "").split(","));
 
 	const [lists, friends] = await Promise.all([
-		getUserLists(user),
+		loadLists(user),
 		loadFriends(user),
 	]);
 
