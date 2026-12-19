@@ -3,7 +3,9 @@ import type { SessionUser } from "~/auth/auth.server";
 import { mockFetch } from "~/untappd/test/fetch-mock";
 
 const me = { id: 1, userName: "Me", accessToken: "token" } as SessionUser;
-const friends = [{ uid: 11, user_name: "Anna" }];
+const friends = [
+	{ uid: 11, user_name: "Anna", first_name: "Anna", last_name: "Berg" },
+];
 
 // A fresh module per test, so its cached ids don't leak between tests
 beforeEach(() => {
@@ -14,7 +16,7 @@ describe("resolvePeople", () => {
 	it("takes friends' ids from the friends list and looks up the rest", async () => {
 		const calls = mockFetch(({ url }) =>
 			url.pathname.endsWith("/stranger")
-				? { user: { uid: 77 } }
+				? { user: { uid: 77, first_name: "Sam", last_name: "" } }
 				: new Response("{}", { status: 404 }),
 		);
 		const { resolvePeople } = await import("./people.server");
@@ -26,8 +28,8 @@ describe("resolvePeople", () => {
 		);
 
 		expect(people).toEqual([
-			{ userName: "anna", uid: 11 },
-			{ userName: "stranger", uid: 77 },
+			{ userName: "anna", uid: 11, name: "Anna Berg" },
+			{ userName: "stranger", uid: 77, name: "Sam" },
 			{ userName: "ghost", uid: null },
 		]);
 		expect(calls.map(({ url }) => url.pathname)).toEqual([
@@ -51,7 +53,9 @@ describe("resolvePeople", () => {
 		expect(first).toEqual([
 			{ userName: "stranger", uid: null, lookupFailed: true },
 		]);
-		expect(second).toEqual([{ userName: "stranger", uid: 77 }]);
+		expect(second).toEqual([
+			{ userName: "stranger", uid: 77, name: undefined },
+		]);
 		expect(calls).toHaveLength(2);
 	});
 
@@ -75,7 +79,7 @@ describe("resolvePeople", () => {
 			friends,
 		);
 
-		expect(people).toEqual([{ userName: "anna", uid: 11 }]);
+		expect(people).toEqual([{ userName: "anna", uid: 11, name: "Anna Berg" }]);
 	});
 });
 

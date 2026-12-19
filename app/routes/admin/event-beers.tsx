@@ -42,6 +42,7 @@ import {
 	startSync,
 } from "~/event-beers/sync.server";
 import { loadFriends, loadList, loadLists } from "~/event-beers/untappd.server";
+import { fullName } from "~/untappd/api.server";
 import type { Route } from "./+types/event-beers";
 
 export function meta(_: Route.MetaArgs) {
@@ -57,6 +58,8 @@ type Result =
 	| {
 			matrix: HadMatrix;
 			listName: string;
+			/** Per user name: the name to show (their full name if they set one) */
+			displayNames: Record<string, string>;
 			/** Per user name but yours: how far loading their beers has come */
 			sync: Record<string, PersonSync>;
 	  }
@@ -117,7 +120,15 @@ const loadResult = async (
 			{ uid, status: statuses[i] },
 		]),
 	);
-	return { matrix, listName, sync };
+	const displayNames = Object.fromEntries([
+		[
+			user.userName,
+			fullName({ first_name: user.firstName, last_name: user.lastName }) ||
+				user.userName,
+		],
+		...people.map(({ userName, name }) => [userName, name ?? userName]),
+	]);
+	return { matrix, listName, displayNames, sync };
 };
 
 /** Throws away someone's stored beers and loads them all again */
@@ -220,9 +231,12 @@ const syncText = (status: SyncStatus) => {
 
 const PersonHeader = ({
 	name,
+	displayName,
 	sync,
 }: {
+	/** Untappd user name */
 	name: string;
+	displayName: string;
 	/** Missing for you */
 	sync?: PersonSync;
 }) => {
@@ -233,13 +247,15 @@ const PersonHeader = ({
 	return (
 		<Stack gap={2} align="center">
 			<Group gap={4} wrap="nowrap">
-				<Anchor
-					href={`https://untappd.com/user/${encodeURIComponent(name)}`}
-					target="_blank"
-					size="sm"
-				>
-					{name}
-				</Anchor>
+				<Tooltip label={`@${name}`} disabled={displayName === name}>
+					<Anchor
+						href={`https://untappd.com/user/${encodeURIComponent(name)}`}
+						target="_blank"
+						size="sm"
+					>
+						{displayName}
+					</Anchor>
+				</Tooltip>
 				{sync?.uid && status && !isSyncing(status) && (
 					<fetcher.Form method="post">
 						<input type="hidden" name="intent" value="resync" />
@@ -300,10 +316,12 @@ const ListUnavailable = () => {
 const Results = ({
 	matrix,
 	listName,
+	displayNames,
 	sync,
 }: {
 	matrix: HadMatrix;
 	listName: string;
+	displayNames: Record<string, string>;
 	sync: Record<string, PersonSync>;
 }) => {
 	useRevalidateWhile(
@@ -338,7 +356,11 @@ const Results = ({
 							<Table.Th>Beer</Table.Th>
 							{matrix.people.map((name) => (
 								<Table.Th key={name} ta="center">
-									<PersonHeader name={name} sync={sync[name]} />
+									<PersonHeader
+										name={name}
+										displayName={displayNames[name] ?? name}
+										sync={sync[name]}
+									/>
 								</Table.Th>
 							))}
 						</Table.Tr>
@@ -479,6 +501,7 @@ export default function EventBeers({ loaderData }: Route.ComponentProps) {
 						key={`${listId}:${userNames.join(",")}`}
 						matrix={result.matrix}
 						listName={result.listName}
+						displayNames={result.displayNames}
 						sync={result.sync}
 					/>
 				)

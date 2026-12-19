@@ -1,5 +1,5 @@
 import type { SessionUser } from "~/auth/auth.server";
-import { getUserId } from "~/untappd/api.server";
+import { fullName, getUserSummary } from "~/untappd/api.server";
 import { cached } from "~/untappd/cache.server";
 import { isInvalidToken, UntappdError } from "~/untappd/client.server";
 
@@ -11,6 +11,8 @@ import { isInvalidToken, UntappdError } from "~/untappd/client.server";
 interface Person {
 	userName: string;
 	uid: number | null;
+	/** Their first and last name on Untappd, when known and set */
+	name?: string;
 	lookupFailed?: true;
 }
 
@@ -33,12 +35,12 @@ const normalizeUserNames = (userNames: string[]) => {
 /** The person with their id; failures other than "no such user" aren't cached */
 const lookUp = async (user: SessionUser, userName: string): Promise<Person> => {
 	try {
-		const uid = await cached(
-			`user-id:${userName.toLowerCase()}`,
+		const { uid, name } = await cached(
+			`user-summary:${userName.toLowerCase()}`,
 			userIdTtlMs,
-			() => getUserId(user.accessToken, userName),
+			() => getUserSummary(user.accessToken, userName),
 		);
-		return { userName, uid };
+		return { userName, uid, name: name || undefined };
 	} catch (error) {
 		if (isInvalidToken(error)) throw error;
 		if (error instanceof UntappdError && error.status === 404) {
@@ -56,10 +58,13 @@ const lookUp = async (user: SessionUser, userName: string): Promise<Person> => {
 const resolvePeople = async (
 	user: SessionUser,
 	userNames: string[],
-	friends: Pick<UntappdFriend, "uid" | "user_name">[],
+	friends: Pick<
+		UntappdFriend,
+		"uid" | "user_name" | "first_name" | "last_name"
+	>[],
 ): Promise<Person[]> => {
-	const friendIds = new Map(
-		friends.map((friend) => [friend.user_name.toLowerCase(), friend.uid]),
+	const friendsByName = new Map(
+		friends.map((friend) => [friend.user_name.toLowerCase(), friend]),
 	);
 	const names = normalizeUserNames(userNames).filter(
 		(name) => name.toLowerCase() !== user.userName.toLowerCase(),
@@ -67,10 +72,14 @@ const resolvePeople = async (
 
 	return Promise.all(
 		names.map((userName) => {
-			const uid = friendIds.get(userName.toLowerCase());
-			return uid === undefined
-				? lookUp(user, userName)
-				: Promise.resolve({ userName, uid });
+			const friend = friendsByName.get(userName.toLowerCase());
+			return friend
+				? Promise.resolve({
+						userName,
+						uid: friend.uid,
+						name: fullName(friend) || undefined,
+					})
+				: lookUp(user, userName);
 		}),
 	);
 };
