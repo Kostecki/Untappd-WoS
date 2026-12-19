@@ -17,6 +17,7 @@ import {
 	Text,
 	Tooltip,
 } from "@mantine/core";
+import { useLocalStorage } from "@mantine/hooks";
 import {
 	IconCheck,
 	IconMinus,
@@ -330,23 +331,50 @@ const Results = ({
 		Object.values(sync).some((person) => isSyncing(person.status)),
 	);
 	const [onlyNew, setOnlyNew] = useState(false);
+	// Remembered in the browser
+	const [fullWidth, setFullWidth] = useLocalStorage({
+		key: "event-beers-full-width",
+		defaultValue: false,
+	});
 	const newCount = matrix.beers.filter((beer) => beer.newToEveryone).length;
 	const beers = onlyNew
 		? matrix.beers.filter((beer) => beer.hadCount === 0)
 		: matrix.beers;
 
 	return (
-		<Card withBorder mt="lg" padding="lg">
+		<Card
+			withBorder
+			mt="lg"
+			padding="lg"
+			// Full width: breaks out of the page column to the window's width,
+			// less a margin
+			style={
+				fullWidth
+					? {
+							width: "calc(100vw - 2rem)",
+							marginLeft: "calc(50% - 50vw + 1rem)",
+						}
+					: undefined
+			}
+		>
 			<Group justify="space-between" mb="sm">
 				<Text fw={500}>
 					{listName}: {newCount} of {matrix.beers.length} new to everyone
 				</Text>
-				<Switch
-					color="untappd"
-					label="Only beers nobody has had"
-					checked={onlyNew}
-					onChange={(event) => setOnlyNew(event.currentTarget.checked)}
-				/>
+				<Group gap="lg">
+					<Switch
+						color="untappd"
+						label="Only beers nobody has had"
+						checked={onlyNew}
+						onChange={(event) => setOnlyNew(event.currentTarget.checked)}
+					/>
+					<Switch
+						color="untappd"
+						label="Full width"
+						checked={fullWidth}
+						onChange={(event) => setFullWidth(event.currentTarget.checked)}
+					/>
+				</Group>
 			</Group>
 			{/* Scrolls within the window, so the header with everyone's names
 			stays in view (the page's own scrolling can't keep it there, as the
