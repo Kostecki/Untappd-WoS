@@ -6,4 +6,7 @@ export default defineConfig({
 	resolve: {
 		tsconfigPaths: true,
 	},
+	server: {
+		strictPort: true,
+	},
 });
